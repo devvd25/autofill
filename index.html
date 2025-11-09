@@ -1,42 +1,15 @@
 <!doctype html>
 <html>
-<head><meta charset="utf-8"><title>Sender</title></head>
 <body>
-  <input id="myLink" placeholder="Dán link ở đây" style="width:80%">
-  <button id="sendOpen">Mở nreer & gửi (realtime)</button>
-  <button id="openWithParam">Mở nreer (query param)</button>
+  <input id="myLink" placeholder="Dán link..." style="width:80%">
+  <button id="send">Gửi</button>
 
   <script>
-    const TARGET = 'https://nreer.com/'; // trang đích trên nreer
-    document.getElementById('sendOpen').addEventListener('click', () => {
-      const value = document.getElementById('myLink').value || '';
-      const popup = window.open(TARGET, '_blank');
-      if (!popup) {
-        // bị chặn popup: fallback bằng query param
-        window.open(TARGET + '?auto_link=' + encodeURIComponent(value), '_blank');
-        return;
-      }
-      // gửi sau khi cửa sổ đích có thể nhận (dùng small retry)
-      const payload = { type: 'auto-fill', link: value };
-      let tries = 0;
-      const t = setInterval(()=> {
-        try {
-          popup.postMessage(payload, 'https://nreer.com');
-        } catch(e) {
-          // có thể cross-origin error nếu popup chưa load; ignore
-        }
-        tries++;
-        if (tries > 8) {
-          clearInterval(t);
-          // fallback: mở bằng query param
-          try { popup.location.href = TARGET + '?auto_link=' + encodeURIComponent(value); } catch(e){ window.open(TARGET + '?auto_link=' + encodeURIComponent(value), '_blank'); }
-        }
-      }, 300);
-    });
-
-    document.getElementById('openWithParam').addEventListener('click', () => {
-      const value = document.getElementById('myLink').value || '';
-      window.open(TARGET + '?auto_link=' + encodeURIComponent(value), '_blank');
+    document.getElementById('send').addEventListener('click', () => {
+      const link = document.getElementById('myLink').value.trim();
+      // gửi vào window (content script sẽ lắng nghe)
+      window.postMessage({ type:'nreer-auto-fill', link: link }, '*');
+      // nếu bạn muốn giới hạn: window.postMessage(..., 'https://target-origin')
     });
   </script>
 </body>
